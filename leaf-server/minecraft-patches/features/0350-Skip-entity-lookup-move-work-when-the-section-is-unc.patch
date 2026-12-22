@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 11:07:43 +0300
+Subject: [PATCH] Skip entity lookup move work when the section is unchanged
+
+Adds a section pre-check before Moonrise's getEntityStatus/moveEntity path. Controlled by performance.movement-optimization.entity-lookup-section-only.
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
+index c1d24cff2af534edfb9fcc45f3cf2b31eb04c6de..255b633f60beb29cf46bc2a462e87189746de5b5 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
+@@ -1023,6 +1023,16 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+         @Override
+         public void onMove() {
+             final Entity entity = this.entity;
++            // Leaf start - Movement optimization: skip section bookkeeping when the entity did not change section
++            if (org.dreeam.leaf.config.modules.opt.MovementOptimization.entityLookupSectionOnly && entity instanceof ChunkSystemEntity chunkEntity) {
++                final BlockPos position = entity.blockPosition();
++                if ((position.getX() >> 4) == chunkEntity.moonrise$getSectionX()
++                    && (position.getY() >> 4) == chunkEntity.moonrise$getSectionY()
++                    && (position.getZ() >> 4) == chunkEntity.moonrise$getSectionZ()) {
++                    return;
++                }
++            }
++            // Leaf end - Movement optimization: skip section bookkeeping when the entity did not change section
+             final Visibility oldVisibility = getEntityStatus(entity);
+             final ChunkEntitySlices newSlices = EntityLookup.this.moveEntity(this.entity);
+             if (newSlices == null) {

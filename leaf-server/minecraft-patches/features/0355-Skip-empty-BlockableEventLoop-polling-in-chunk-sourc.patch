@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 11:13:19 +0300
+Subject: [PATCH] Skip empty BlockableEventLoop polling in chunk source
+
+When the chunk source task queue is empty, poll distance-manager and Moonrise main-thread work directly. Controlled by performance.movement-optimization.skip-empty-poll-task.
+
+diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
+index 4f19f2d592c896d7dc3afa3a0973b3c84c41a70b..45956d6dfeb2d5a5f762e426d9114ae9716afe07 100644
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -457,6 +457,10 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+     }
+ 
+     public boolean pollTask() {
++        if (org.dreeam.leaf.config.modules.opt.MovementOptimization.skipEmptyPollTask
++            && this.mainThreadProcessor.getPendingTasksCount() == 0) { // Leaf - Movement optimization: empty task queue
++            return this.mainThreadProcessor.pollTaskWithoutQueue();
++        }
+         return this.mainThreadProcessor.pollTask();
+     }
+ 
+@@ -932,5 +936,15 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+             }
+             // Paper end - rewrite chunk system
+         }
++
++        // Leaf start - Movement optimization: poll chunk work without entering the empty BlockableEventLoop queue
++        boolean pollTaskWithoutQueue() {
++            final ServerChunkCache serverChunkCache = ServerChunkCache.this;
++            if (serverChunkCache.runDistanceManagerUpdates()) {
++                return true;
++            }
++            return ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)serverChunkCache.level).moonrise$getChunkTaskScheduler().executeMainThreadTask();
++        }
++        // Leaf end - Movement optimization: poll chunk work without entering the empty BlockableEventLoop queue
+     }
+ }
