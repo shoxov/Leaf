@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 04:26:03 +0300
+Subject: [PATCH] Add empty-server fast path to world ticking
+
+Keeps ServerLevel.tick() from running entities, AI, block entities, random ticks, light updates, redstone, weather and spawning while no players are connected. World time stays frozen by default; advance-time-when-empty uses the normal tickTime path.
+
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index 20fb5ef2382b055e965ae431f49a67681bd20e54..faa405e6da146aeed85a6ee46add313461b2147b 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -944,6 +944,17 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+     // Leaf end - SparklyPaper - parallel world ticking
+ 
+     public void tick(BooleanSupplier hasTimeLeft) {
++        // Leaf start - Empty-server fast path
++        if (org.dreeam.leaf.config.modules.opt.IdleOptimization.enabled
++            && org.dreeam.leaf.config.modules.opt.IdleOptimization.emptyServerFastPath
++            && this.server.getPlayerCount() == 0) {
++            if (org.dreeam.leaf.config.modules.opt.IdleOptimization.advanceTimeWhenEmpty && this.tickRateManager().runsNormally()) {
++                this.tickTime();
++            }
++            this.handlingTick = false;
++            return;
++        }
++        // Leaf end - Empty-server fast path
+         ProfilerFiller profilerFiller = Profiler.get();
+         this.handlingTick = true;
+         if (org.dreeam.leaf.config.modules.async.SparklyPaperParallelWorldTicking.enabled) this.processAsyncReadRequests(); // Leaf - SparklyPaper - parallel world ticking
