@@ -99,3 +99,34 @@ the narrower switches are provided where the behavior is safe to isolate.
 Copy `config/anarchy/*.yml` into `config/`, `bukkit.yml`/`spigot.yml`/`server.properties`
 into the server root, start once, and apply `config/anarchy/gamerules.txt`.
 The benchmark harness is in `benchmark/`; jars are not committed.
+
+
+## 30-minute memory and mechanics results
+
+The final anarchy-config server was run empty for 30 minutes (360 samples, 0
+players): RSS 1161.5 -> 1227.2 MB (**+5.66%**, limit 15%), median MSPT 0.0196 ms,
+median p95 0.0674 ms, TPS 1m minimum 19.9978. There were no server exceptions.
+Two `WebsocketNotConnectedException` warnings came from the spark viewer socket
+after a manual profile start; they are profiler network warnings, not tick
+exceptions.
+
+Mechanics profile with 10 mineflayer bots and 400 loaded chunks:
+
+| Run | MSPT p50 avg | MSPT p95 avg | TPS 1m min |
+| --- | ---: | ---: | ---: |
+| stock Leaf + anarchy config | 9.14 ms | 15.31 ms | 19.406 |
+| fork + anarchy config | 6.70 ms | 10.58 ms | 19.407 |
+
+The first 5-second sample of both load runs contains a 200-TNT burst; TPS is
+20.00 from the next sample onward. Functional checks: wheat age 0 -> 4 with
+random_tick_speed 1000 (restored to 3), hopper moved 5 stone, minecart stayed
+valid, redstone block lit a lamp, and an end crystal destroyed an armor stand.
+TNT duplication was not built end-to-end; `allow-piston-duplication` is true and
+piston/TNT code is untouched.
+
+`./gradlew build` compiles and builds the paperclip jar, but the upstream test
+suite is not green at this base: `AnnotationTest`, `MaterialDataTest`/legacy
+tests, and `MaterialReroutingTest` fail in untouched API code (the first is a
+null key in `MushroomBlockTexture`; the rerouting failure is in AntiXrayAdapter).
+Use `./gradlew build -x test` for the compile/package check until those upstream
+tests are repaired.
