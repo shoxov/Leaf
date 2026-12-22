@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 11:11:59 +0300
+Subject: [PATCH] Presize TickData sample deque
+
+
+diff --git a/src/main/java/ca/spottedleaf/moonrise/common/time/TickData.java b/src/main/java/ca/spottedleaf/moonrise/common/time/TickData.java
+index 9d46b26ab531b01189b7e57bfc5befa11de9f0b1..2d61fe047e908e60c77f89f5647c3bd7ff666ff8 100644
+--- a/src/main/java/ca/spottedleaf/moonrise/common/time/TickData.java
++++ b/src/main/java/ca/spottedleaf/moonrise/common/time/TickData.java
+@@ -10,10 +10,14 @@ public final class TickData {
+ 
+     private final long interval; // ns
+ 
+-    private final ArrayDeque<TickTime> timeData = new ArrayDeque<>();
++    private final ArrayDeque<TickTime> timeData;
+ 
+     public TickData(final long intervalNS) {
+         this.interval = intervalNS;
++        // Leaf start - Movement optimization: presize the sample deque
++        // 50 ms per tick at 20 TPS, plus a little headroom for a partial window.
++        this.timeData = new ArrayDeque<>(Math.max(16, (int) (intervalNS / 50_000_000L) + 8));
++        // Leaf end - Movement optimization: presize the sample deque
+     }
+ 
+     public void addDataFrom(final TickTime time) {
