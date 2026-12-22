@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 04:38:17 +0300
+Subject: [PATCH] Make the Netty read timeout configurable
+
+Reuses the existing ReadTimeoutHandler, with 30 seconds as the upstream default. No dispatcher changes and no extra flush is introduced for an empty connection list.
+
+diff --git a/net/minecraft/server/network/ServerConnectionListener.java b/net/minecraft/server/network/ServerConnectionListener.java
+index 2c3d8f3c761401dc39fd274fcc68d7eca98297af..e928a7c9b3fbec14a2b55f8da6074d399e4cd9c3 100644
+--- a/net/minecraft/server/network/ServerConnectionListener.java
++++ b/net/minecraft/server/network/ServerConnectionListener.java
+@@ -94,7 +94,7 @@ public class ServerConnectionListener {
+                                     }
+ 
+                                     if (!disableFlushConsolidation) channel.pipeline().addFirst(new io.netty.handler.flush.FlushConsolidationHandler()); // Paper - Optimize network
+-                                    ChannelPipeline channelPipeline = channel.pipeline().addLast("timeout", new ReadTimeoutHandler(30));
++                                    ChannelPipeline channelPipeline = channel.pipeline().addLast("timeout", new ReadTimeoutHandler(org.dreeam.leaf.config.modules.opt.IdleOptimization.nettyReadTimeoutSeconds)); // Leaf - Configurable Netty read timeout
+                                     if (ServerConnectionListener.this.server.repliesToStatus()) {
+                                         channelPipeline.addLast("legacy_query", new LegacyQueryHandler(ServerConnectionListener.this.getServer()));
+                                     }
