@@ -7,11 +7,11 @@
 - Коммит-база: `7b3564903b80ec5a13522e7aff9c4dee74bc6128` (2026-12-21).
 - Upstream Paper в этой базе: `55000b168182ade302b22cdcd118e8d11547fb89` = Paper 1.21.11 build 133.
 - Все патчи ядра — в `leaf-server/minecraft-patches/features/` (10 новых файлов 0340–0349).
+- Для зелёного build добавлены API-патчи `leaf-api/paper-patches/features/0024` и `0025`, правки `PhotographerManager` и `GaleGlobalConfiguration`.
 - Конфиги — в `config/anarchy/`: 7 файлов, `gamerules.txt` и README с таблицей рисков.
 - `./gradlew applyAllPatches` проходит.
 - `./gradlew :leaf-server:createMojmapPaperclipJar` проходит.
-- `./gradlew build -x test` проходит (компиляция и упаковка).
-- `./gradlew build` с тестами падает на предсуществующих тестах API, не связанных с idle-патчами; подробности — раздел 7.
+- `./gradlew build` проходит полностью: `leaf-api` 519 тестов, `leaf-server` 8952 теста, 0 падений.
 
 Jar-ы:
 
@@ -19,7 +19,7 @@ Jar-ы:
 | --- | --- |
 | stock Leaf `7b356490` | `35E04D9A3620183A4712B81199E7DC946D5875E370A15928A35E8FCA62040550` |
 | Paper 1.21.11 build 133 | `2B1E11C038D4EA44D7932C3BBD00C41B120F7E5B7824DD008FDC4DD18E5E8DB1` |
-| fork (0349) | `9AB957885BBF298BCF4E5E39D4388FC1D21BBBFF48C432FA6DE50F61AA8098C4` |
+| fork (0349 + build fixes) | `1D0C29F9C41FA71E84226395A05C98B7B21E8514F487FB85A522BEF97F3EEE27` |
 
 ## 2. Baseline
 
@@ -106,9 +106,9 @@ TPS 19,40 в обоих load-прогонах — след 200 TNT в перво
 
 Полная таблица ключ → эффект → риск — в `config/anarchy/README.md`.
 
-## 7. Что не получилось и почему
+## 7. Ограничения и что осталось
 
-1. `./gradlew build` с тестами не зелёный на этой базе: падают `:leaf-api:test` и `:leaf-server:test` в нетронутом API-коде. Причины: `AnnotationTest` (missing annotation в Leaves photographer API), `MaterialDataTest`/legacy-тесты (NPE в `MushroomBlockTexture`), `MaterialReroutingTest` (AntiXrayAdapter `callBlockChange`). Изменённых файлов в этих подсистемах нет. `./gradlew build -x test` проходит.
+1. Сборка и тесты исправлены: `./gradlew build` зелёный, 519 + 8952 теста, 0 падений. Для этого добавлены API-патчи `0024` (null cap face в `MushroomBlockTexture`) и `0025` (AntiXray bridge помечен `@ApiStatus.Internal`), аннотация `@NotNull` в `PhotographerManager` и безопасные дефолты `GaleGlobalConfiguration` до загрузки конфига.
 2. Отдельные флаги для POI/structure references, vibration listeners, map updates, scoreboard packets и advancement loading не сделаны; idle fast path покрывает их при 0 игроков, но независимого переключателя и отдельной проверки восстановления нет.
 3. `mobs-per-chunk`, `keep-spawn-loaded`, `async-chunks`, `network.max-packet-size`, `tnt-duplication`, `use-faster-eigencraft-redstone`, `hopper.disable-when-full` в Leaf/Paper 1.21.11 отсутствуют под этими именами; сделаны ближайшие эквиваленты, перечисленные в `config/anarchy/README.md`.
 4. TNT-duplication машина не проверялась end-to-end; проверены конфиг и неизменность кода поршней/TNT. Кристалл проверен через NMS-взрыв, armor stand уничтожен.

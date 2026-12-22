@@ -124,9 +124,8 @@ valid, redstone block lit a lamp, and an end crystal destroyed an armor stand.
 TNT duplication was not built end-to-end; `allow-piston-duplication` is true and
 piston/TNT code is untouched.
 
-`./gradlew build` compiles and builds the paperclip jar, but the upstream test
-suite is not green at this base: `AnnotationTest`, `MaterialDataTest`/legacy
-tests, and `MaterialReroutingTest` fail in untouched API code (the first is a
-null key in `MushroomBlockTexture`; the rerouting failure is in AntiXrayAdapter).
-Use `./gradlew build -x test` for the compile/package check until those upstream
-tests are repaired.
+`./gradlew build` is green on this fork: 519 leaf-api tests and 8952
+leaf-server tests pass. The build required four pre-existing fixes: the
+MushroomBlockTexture null cap-face guard, the AntiXray bridge `@ApiStatus.Internal`
+marker, the PhotographerManager getter annotation, and safe Gale defaults before
+configuration loading.
