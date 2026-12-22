@@ -19,7 +19,6 @@ public class IdleOptimization extends ConfigModules {
     public static int schedulerThrottleTicks = 0;
     public static int nettyReadTimeoutSeconds = 30;
 
-    @Override
     public String getBasePath() {
         return EnumConfigCategory.PERF.getBaseKeyName() + ".idle-optimization";
     }
