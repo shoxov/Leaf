@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 04:35:38 +0300
+Subject: [PATCH] Throttle autosaves while the server is empty
+
+With empty-autosave-interval-ticks configured, incremental chunk and player saves are skipped while empty except at the configured interval (12000 ticks = 10 minutes). Saves resume normally on the first tick with a player.
+
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 80316cd14f622bc02c523147c498cdf26bd54eec..d084b57b004a2dad08110f2b35bda16c75883d8d 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1740,20 +1740,26 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+             playerSaveInterval = autosavePeriod;
+         }
+         profiler.push("save");
++        final boolean leafSkipEmptySave = org.dreeam.leaf.config.modules.opt.IdleOptimization.enabled
++            && org.dreeam.leaf.config.modules.opt.IdleOptimization.emptyAutosaveIntervalTicks > 0
++            && this.getPlayerCount() == 0
++            && this.tickCount % org.dreeam.leaf.config.modules.opt.IdleOptimization.emptyAutosaveIntervalTicks != 0; // Leaf - Empty-server autosave throttling
+         final boolean fullSave = autosavePeriod > 0 && this.tickCount % autosavePeriod == 0;
+-        try {
+-            this.isSaving = true;
+-            if (playerSaveInterval > 0) {
+-                this.playerList.saveAll(playerSaveInterval);
+-            }
+-            for (final ServerLevel level : this.getAllLevels()) {
+-                if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
+-                    level.saveIncrementally(fullSave);
++        if (!leafSkipEmptySave) { // Leaf - Empty-server autosave throttling
++            try {
++                this.isSaving = true;
++                if (playerSaveInterval > 0) {
++                    this.playerList.saveAll(playerSaveInterval);
++                }
++                for (final ServerLevel level : this.getAllLevels()) {
++                    if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
++                        level.saveIncrementally(fullSave);
++                    }
+                 }
++            } finally {
++                this.isSaving = false;
+             }
+-        } finally {
+-            this.isSaving = false;
+-        }
++        } // Leaf - Empty-server autosave throttling
+         profiler.pop();
+         // Paper end - Incremental chunk and player saving
+ 
