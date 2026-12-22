@@ -12,9 +12,24 @@ import org.bukkit.plugin.java.JavaPluginLoader;
 public class GaleGlobalConfiguration extends ConfigurationPart {
     static final int CURRENT_VERSION = 1;
     private static GaleGlobalConfiguration instance;
+    private static final GaleGlobalConfiguration DEFAULTS = createDefaults();
 
     public static GaleGlobalConfiguration get() {
-        return instance;
+        return instance != null ? instance : DEFAULTS;
+    }
+
+    private static GaleGlobalConfiguration createDefaults() {
+        GaleGlobalConfiguration config = new GaleGlobalConfiguration();
+        config.smallOptimizations = config.new SmallOptimizations();
+        config.smallOptimizations.reducedIntervals = config.smallOptimizations.new ReducedIntervals();
+        config.gameplayMechanics = config.new GameplayMechanics();
+        config.misc = config.new Misc();
+        config.misc.keepalive = config.misc.new Keepalive();
+        config.misc.lastTickTimeInTpsCommand = config.misc.new LastTickTimeInTpsCommand();
+        config.logToConsole = config.new LogToConsole();
+        config.logToConsole.chat = config.logToConsole.new Chat();
+        config.logToConsole.pluginLibraryLoader = config.logToConsole.new PluginLibraryLoader();
+        return config;
     }
 
     static void set(GaleGlobalConfiguration instance) {
