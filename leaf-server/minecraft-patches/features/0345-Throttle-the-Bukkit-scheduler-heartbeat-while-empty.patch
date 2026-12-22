@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 04:34:16 +0300
+Subject: [PATCH] Throttle the Bukkit scheduler heartbeat while empty
+
+When scheduler-throttle-ticks is configured, heartbeat runs only every N ticks with zero players. Queued and repeating tasks are delayed, never cancelled; normal cadence resumes as soon as a player is online.
+
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 3e77c52038d80fe46834e9b15f984d539cd223b3..80316cd14f622bc02c523147c498cdf26bd54eec 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1894,7 +1894,12 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+     protected void tickChildren(BooleanSupplier hasTimeLeft) {
+         ProfilerFiller profilerFiller = Profiler.get();
+         this.getPlayerList().getPlayers().forEach(serverPlayer1 -> serverPlayer1.connection.suspendFlushing());
+-        this.server.getScheduler().mainThreadHeartbeat(); // CraftBukkit
++        if (!org.dreeam.leaf.config.modules.opt.IdleOptimization.enabled
++            || org.dreeam.leaf.config.modules.opt.IdleOptimization.schedulerThrottleTicks <= 0
++            || this.getPlayerCount() > 0
++            || this.tickCount % org.dreeam.leaf.config.modules.opt.IdleOptimization.schedulerThrottleTicks == 0) {
++            this.server.getScheduler().mainThreadHeartbeat(); // CraftBukkit
++        } // Leaf - Throttle BukkitScheduler heartbeat while empty
+         // Paper start - optimise Folia entity scheduler
+         ((io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler)org.bukkit.Bukkit.getGlobalRegionScheduler()).tick();
+         for (io.papermc.paper.threadedregions.EntityScheduler scheduler : this.entitySchedulerTickList.getAllSchedulers()) {
