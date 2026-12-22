@@ -166,7 +166,29 @@ public final class IdleBench extends JavaPlugin implements CommandExecutor {
                 });
                 sender.sendMessage("Redstone 16x16 rig placed at (50, highest+1, 50)");
             }
-            default -> sender.sendMessage("Usage: /idlebench start [label] | stop | status | spawn [n] | tnt [n] | crop | cropcheck | hopper | hoppercheck | crystal | minecart | redstone");
+            case "crystalboom" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(30, 30);
+                    org.bukkit.Location base = new org.bukkit.Location(world, 30.5, y + 1, 30.5);
+                    world.getBlockAt(30, y, 30).setType(org.bukkit.Material.OBSIDIAN);
+                    org.bukkit.entity.ArmorStand stand = (org.bukkit.entity.ArmorStand) world.spawnEntity(new org.bukkit.Location(world, 32.5, y + 1, 30.5), org.bukkit.entity.EntityType.ARMOR_STAND);
+                    org.bukkit.entity.EnderCrystal crystal = (org.bukkit.entity.EnderCrystal) world.spawnEntity(base, org.bukkit.entity.EntityType.END_CRYSTAL);
+                    double before = stand.getHealth();
+                    try {
+                        Object nmsCrystal = crystal.getClass().getMethod("getHandle").invoke(crystal);
+                        Object nmsLevel = world.getClass().getMethod("getHandle").invoke(world);
+                        Object damageSources = nmsLevel.getClass().getMethod("damageSources").invoke(nmsLevel);
+                        Object damageSource = damageSources.getClass().getMethod("generic").invoke(damageSources);
+                        nmsCrystal.getClass().getMethod("hurtServer", nmsLevel.getClass(), damageSource.getClass(), float.class)
+                            .invoke(nmsCrystal, nmsLevel, damageSource, 1.0F);
+                    } catch (Throwable t) {
+                        getLogger().warning("crystalboom failed: " + t);
+                    }
+                    Bukkit.getScheduler().runTaskLater(this, () -> sender.sendMessage("Crystal armor-stand health " + before + " -> " + stand.getHealth()), 10L);
+                });
+                sender.sendMessage("Crystal explosion rig placed at (30, highest, 30)");
+            }            default -> sender.sendMessage("Usage: /idlebench start [label] | stop | status | spawn [n] | tnt [n] | crop | cropcheck | hopper | hoppercheck | crystal | crystalboom | minecart | redstone");
         }
         return true;
     }

@@ -11,7 +11,7 @@ server, plus the IdleBench mechanics commands:
 | crop random tick | `/idlebench crop`, `/gamerule random_tick_speed 1000`, `/idlebench cropcheck`, restore 3 | age increases while a player is online |
 | hopper | `/idlebench hopper`, wait, `/idlebench hoppercheck` | bottom chest receives the 5 stone |
 | minecart | `/idlebench minecart` | entity is valid and survives the delayed check |
-| end crystal damage | `/idlebench crystal` | armor-stand health drops after the explosion |
+| end crystal damage | `/summon armor_stand 34 -60 30`, `/idlebench crystalboom`, query health | armor stand is damaged/destroyed by the crystal explosion |
 | redstone | `/idlebench redstone` | 16x16 rig places and server keeps ticking |
 | TNT duplication | config check + 200-TNT test | `allow-piston-duplication: true`; TNT/piston code untouched |
 | restore on join | after bots leave, rejoin and run `/tps` | tick, random tick and dimensions resume next tick |
