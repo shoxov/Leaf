@@ -71,7 +71,7 @@ public final class IdleBench extends JavaPlugin implements CommandExecutor {
                 int count = args.length > 1 ? Integer.parseInt(args[1]) : 500;
                 Bukkit.getScheduler().runTask(this, () -> {
                     World world = Bukkit.getWorlds().get(0);
-                    org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
+                    org.bukkit.Location at = new org.bukkit.Location(world, 50.5, world.getHighestBlockYAt(50, 50) + 2.0, 50.5);
                     for (int i = 0; i < count; i++) {
                         world.spawnEntity(at, org.bukkit.entity.EntityType.ARMOR_STAND);
                     }
@@ -82,7 +82,7 @@ public final class IdleBench extends JavaPlugin implements CommandExecutor {
                 int count = args.length > 1 ? Integer.parseInt(args[1]) : 200;
                 Bukkit.getScheduler().runTask(this, () -> {
                     World world = Bukkit.getWorlds().get(0);
-                    org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
+                    org.bukkit.Location at = new org.bukkit.Location(world, 50.5, world.getHighestBlockYAt(50, 50) + 2.0, 50.5);
                     for (int i = 0; i < count; i++) {
                         world.spawnEntity(at, org.bukkit.entity.EntityType.TNT);
                     }
