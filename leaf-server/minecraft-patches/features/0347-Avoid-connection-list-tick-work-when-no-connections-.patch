@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 04:36:50 +0300
+Subject: [PATCH] Avoid connection-list tick work when no connections exist
+
+Skips the synchronized iteration and pending queue drain when both the connected and pending lists are empty. New connections still enter through pending and are processed on the next tick.
+
+diff --git a/net/minecraft/server/network/ServerConnectionListener.java b/net/minecraft/server/network/ServerConnectionListener.java
+index 4e6676b57f493ca90e058cdadf324d3627e270a9..2c3d8f3c761401dc39fd274fcc68d7eca98297af 100644
+--- a/net/minecraft/server/network/ServerConnectionListener.java
++++ b/net/minecraft/server/network/ServerConnectionListener.java
+@@ -212,6 +212,11 @@ public class ServerConnectionListener {
+     }
+ 
+     public void tick() {
++        // Leaf start - Skip connection list work when there is nothing to tick
++        if (this.connections.isEmpty() && this.pending.isEmpty()) {
++            return;
++        }
++        // Leaf end - Skip connection list work when there is nothing to tick
+         synchronized (this.connections) {
+             // Spigot start
+             this.addPending(); // Paper - prevent blocking on adding a new connection while the server is ticking
