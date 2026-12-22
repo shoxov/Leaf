@@ -1,0 +1,14 @@
+﻿name: IdleBench
+version: 1.0.0
+main: io.github.leafanarchy.idlebench.IdleBench
+api-version: '1.21'
+author: leaf-anarchy
+description: Out-of-band CSV sampler for empty-server benchmarks
+commands:
+  idlebench:
+    description: Control the IdleBench sampler
+    usage: /idlebench start [label] | stop | status
+    permission: idlebench.admin
+permissions:
+  idlebench.admin:
+    default: op
