@@ -69,23 +69,104 @@ public final class IdleBench extends JavaPlugin implements CommandExecutor {
             case "status" -> sender.sendMessage("IdleBench running=" + running + " output=" + output);
             case "spawn" -> {
                 int count = args.length > 1 ? Integer.parseInt(args[1]) : 500;
-                World world = Bukkit.getWorlds().get(0);
-                org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
-                for (int i = 0; i < count; i++) {
-                    world.spawnEntity(at, org.bukkit.entity.EntityType.ARMOR_STAND);
-                }
-                sender.sendMessage("Spawned " + count + " armor stands");
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
+                    for (int i = 0; i < count; i++) {
+                        world.spawnEntity(at, org.bukkit.entity.EntityType.ARMOR_STAND);
+                    }
+                });
+                sender.sendMessage("Scheduling " + count + " armor stands");
             }
             case "tnt" -> {
                 int count = args.length > 1 ? Integer.parseInt(args[1]) : 200;
-                World world = Bukkit.getWorlds().get(0);
-                org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
-                for (int i = 0; i < count; i++) {
-                    world.spawnEntity(at, org.bukkit.entity.EntityType.TNT);
-                }
-                sender.sendMessage("Spawned " + count + " primed TNT");
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    org.bukkit.Location at = new org.bukkit.Location(world, 0.5, 65.0, 0.5);
+                    for (int i = 0; i < count; i++) {
+                        world.spawnEntity(at, org.bukkit.entity.EntityType.TNT);
+                    }
+                });
+                sender.sendMessage("Scheduling " + count + " primed TNT");
             }
-            default -> sender.sendMessage("Usage: /idlebench start [label] | stop | status | spawn [n] | tnt [n]");
+            case "crop" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(10, 10);
+                    world.getBlockAt(10, y, 10).setType(org.bukkit.Material.FARMLAND);
+                    org.bukkit.block.Block wheat = world.getBlockAt(10, y + 1, 10);
+                    wheat.setType(org.bukkit.Material.WHEAT);
+                    if (wheat.getBlockData() instanceof org.bukkit.block.data.Ageable age) {
+                        age.setAge(0);
+                        wheat.setBlockData(age);
+                    }
+                });
+                sender.sendMessage("Crop rig placed at (10, highest, 10)");
+            }
+            case "cropcheck" -> Bukkit.getScheduler().runTask(this, () -> {
+                World world = Bukkit.getWorlds().get(0);
+                org.bukkit.block.Block wheat = world.getBlockAt(10, world.getHighestBlockYAt(10, 10), 10);
+                if (wheat.getBlockData() instanceof org.bukkit.block.data.Ageable age) {
+                    sender.sendMessage("Crop age=" + age.getAge() + " max=" + age.getMaximumAge());
+                } else {
+                    sender.sendMessage("Crop block is " + wheat.getType());
+                }
+            });
+            case "hopper" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(20, 20);
+                    world.getBlockAt(20, y, 20).setType(org.bukkit.Material.CHEST);
+                    world.getBlockAt(20, y + 1, 20).setType(org.bukkit.Material.HOPPER);
+                    world.getBlockAt(20, y + 2, 20).setType(org.bukkit.Material.CHEST);
+                    org.bukkit.block.Chest top = (org.bukkit.block.Chest) world.getBlockAt(20, y + 2, 20).getState();
+                    top.getInventory().addItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE, 5));
+                });
+                sender.sendMessage("Hopper rig placed at (20, highest, 20)");
+            }
+            case "hoppercheck" -> Bukkit.getScheduler().runTask(this, () -> {
+                World world = Bukkit.getWorlds().get(0);
+                int y = world.getHighestBlockYAt(20, 20);
+                org.bukkit.block.Chest bottom = (org.bukkit.block.Chest) world.getBlockAt(20, y, 20).getState();
+                sender.sendMessage("Hopper bottom chest stones=" + bottom.getInventory().all(org.bukkit.Material.STONE).values().stream().mapToInt(org.bukkit.inventory.ItemStack::getAmount).sum());
+            });
+            case "crystal" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(30, 30);
+                    org.bukkit.Location base = new org.bukkit.Location(world, 30.5, y + 1, 30.5);
+                    world.getBlockAt(30, y, 30).setType(org.bukkit.Material.OBSIDIAN);
+                    org.bukkit.entity.ArmorStand stand = (org.bukkit.entity.ArmorStand) world.spawnEntity(new org.bukkit.Location(world, 32.5, y + 1, 30.5), org.bukkit.entity.EntityType.ARMOR_STAND);
+                    org.bukkit.entity.EnderCrystal crystal = (org.bukkit.entity.EnderCrystal) world.spawnEntity(base, org.bukkit.entity.EntityType.END_CRYSTAL);
+                    double before = stand.getHealth();
+                    crystal.remove();
+                    Bukkit.getScheduler().runTaskLater(this, () -> sender.sendMessage("Crystal armor-stand health " + before + " -> " + stand.getHealth()), 5L);
+                });
+                sender.sendMessage("Crystal rig placed at (30, highest, 30)");
+            }
+            case "minecart" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(40, 40);
+                    world.getBlockAt(40, y + 1, 40).setType(org.bukkit.Material.RAIL);
+                    org.bukkit.entity.Minecart cart = (org.bukkit.entity.Minecart) world.spawnEntity(new org.bukkit.Location(world, 40.5, y + 1, 40.5), org.bukkit.entity.EntityType.MINECART);
+                    Bukkit.getScheduler().runTaskLater(this, () -> sender.sendMessage("Minecart valid=" + cart.isValid() + " at " + cart.getLocation().toVector()), 5L);
+                });
+                sender.sendMessage("Minecart rig placed at (40, highest, 40)");
+            }
+            case "redstone" -> {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    World world = Bukkit.getWorlds().get(0);
+                    int y = world.getHighestBlockYAt(50, 50) + 1;
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            world.getBlockAt(50 + x, y, 50 + z).setType(((x + z) % 5 == 0) ? org.bukkit.Material.REDSTONE_BLOCK : org.bukkit.Material.REDSTONE_WIRE);
+                        }
+                    }
+                });
+                sender.sendMessage("Redstone 16x16 rig placed at (50, highest+1, 50)");
+            }
+            default -> sender.sendMessage("Usage: /idlebench start [label] | stop | status | spawn [n] | tnt [n] | crop | cropcheck | hopper | hoppercheck | crystal | minecart | redstone");
         }
         return true;
     }
@@ -249,3 +330,6 @@ public final class IdleBench extends JavaPlugin implements CommandExecutor {
         }
     }
 }
+
+
+
