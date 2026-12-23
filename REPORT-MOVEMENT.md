@@ -2,9 +2,11 @@
 
 ## Ветка и состав
 
-- Ветка: `feat/movement-hotpath` в форке https://github.com/shoxov/Leaf.
+- Ветка: `feat/movement-hotpath` в форке https://github.com/shoxov/Leaf; слита в `ver/1.21.11`.
 - База: `ver/1.21.11`, коммит `1a451678` (с зелёным build и idle-оптимизациями).
-- Флаги: `leaf-global.yml` → `performance.movement-optimization.*`, все по умолчанию `false`.
+- Флаги: `leaf-global.yml` → `performance.movement-optimization.*`, в коде все по умолчанию `false`.
+  В `config/anarchy/leaf-global.yml` включены только безопасные флаги; coalescing,
+  skip-empty-poll-task, bounding-box и reuse-location-buffer выключены.
 - Патчи Minecraft: `0350–0356`; Paper-server патч: `0073-Presize-TickData-sample-deque`.
 
 | Патч | Изменение | Флаг |
@@ -37,6 +39,7 @@
 | до, прогон 2 | 20,20 мс | 41,20 мс | 19,67 | 1828–1972 |
 | безопасный набор без coalescing | 17,45 мс | 46,25 мс | 18,61 | 1783–1975 |
 | только coalescing (остальные флаги вкл.) | 34,60 мс | 52,69 мс | 19,80 | 1982–2095 |
+| coalescing после фикса порядка PosRot/Rot | 34,57 мс | 54,17 мс | 19,22 | 2012–2274 |
 | все флаги, включая skip-empty-poll-task | 36,93 мс | 80,31 мс | 18,63 | 608–778 |
 
 Выводы:

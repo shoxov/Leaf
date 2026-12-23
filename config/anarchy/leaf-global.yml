@@ -142,15 +142,15 @@ performance:
   # Movement packet hot path. All flags default to false in stock Leaf.
   # Enable only after running the 50-bot movement and anti-cheat profile.
   movement-optimization:
-    entity-lookup-section-only: false
-    waypoint-manager-early-exit: false
+    entity-lookup-section-only: true
+    waypoint-manager-early-exit: true
     bounding-box-size-only: false
-    cache-collision-per-tick: false
-    skip-unchanged-fall-damage: false
-    skip-player-move-event-without-listeners: false
+    cache-collision-per-tick: true
+    skip-unchanged-fall-damage: true
+    skip-player-move-event-without-listeners: true
     coalesce-move-packets: false
     reuse-location-buffer: false
-    preallocate-tick-data: false
+    preallocate-tick-data: true
     skip-empty-poll-task: false
   # Experimental feature.
   # Reuse BlockPos to reduce memory allocation slightly and improve performance on random ticking.

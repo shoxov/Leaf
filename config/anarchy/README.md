@@ -195,9 +195,12 @@ Run these after every deployment and after each change to the idle switches:
 
 ## Movement packet hot path (experimental)
 
-`leaf-global.yml` now has `performance.movement-optimization`. Every switch
-defaults to **false**; the shipped profile keeps them off until the 50-bot
-profile is re-run on the target hardware.
+`leaf-global.yml` has `performance.movement-optimization`. Every switch defaults
+to **false** in code. This profile enables the safe subset
+(`entity-lookup-section-only`, `waypoint-manager-early-exit`,
+`cache-collision-per-tick`, `skip-unchanged-fall-damage`,
+`skip-player-move-event-without-listeners`, `preallocate-tick-data`).
+Coalescing, empty pollTask and the two unimplemented reserved flags stay off.
 
 | Switch | Effect | Risk / restore |
 | --- | --- | --- |
