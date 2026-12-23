@@ -182,6 +182,28 @@ permanently: farms depend on random ticks while players are online.
 | --- | --- | --- | --- |
 | `locator_bar` | false | The 50-bot JFR profile attributed ~32% inclusive server-thread time to `ServerWaypointManager` while the locator bar was enabled. | Locator bar UI disappears. Restore with `gamerule locator_bar true`; no world data loss. |
 
+## Tick-loop performance switches
+
+These are enabled by default in this profile. They were measured together;
+the full data is in `../REPORT-PERF.md`.
+
+| Setting | Effect | Validation / risk |
+| --- | --- | --- |
+| `async.async-entity-tracker.enabled: true` | Moves entity-tracker work off the main thread. This was the largest win in the 50-bot test: ~6.86 ms to ~1.55 ms median MSPT. | Experimental Leaf feature. 50 bots stayed online and an observer saw 51 players. Test plugin metadata and anti-cheat tracking before production. |
+| `performance.optimize-random-tick: true` | Uses Leaf's `RandomTickSystem` instead of visiting every ticking chunk. | Experimental. Crop test reached `age=7` with `random_tick_speed=1000`. Random tick order may differ; compare farm rates. |
+| `performance.cache-biome.enabled: true` + `mob-spawning`/`advancements: true` | Caches biome lookups for spawning and advancement predicates. | Small measured gain. Cached biome results rely on Leaf's invalidation; verify after biome-changing plugins. |
+| `gamerule locator_bar false` | Removes `ServerWaypointManager` work on every player movement. | The 50-bot JFR profile showed ~32% server-thread inclusive time in waypoints. UI feature is lost; restore with `gamerule locator_bar true`. |
+
+`performance.optimize-mob-spawning` was tested with natural spawning enabled
+and regressed on the 50-bot stand (2,98 ms vs 2,65 ms p50), so it stays false.
+
+Code-side no-op removals (no config switch):
+
+- paper/minecraft patch `0357` skips spawn-chunk collection entirely when the
+  configured spawn categories are empty (for example with `spawn_mobs false`).
+- `0358` computes only the 5-second TPS window for the per-tick lagging check;
+  the public four-window TPS API is unchanged.
+
 ## Recovery checks after a player joins
 
 Run these after every deployment and after each change to the idle switches:
@@ -221,7 +243,7 @@ Coalescing, empty pollTask and the two unimplemented reserved flags stay off.
 | `bounding-box-size-only` | Reserved; not implemented in this pass. | Do not enable. |
 | `reuse-location-buffer` | Reserved; not implemented (public `Location` API must return fresh objects). | Do not enable. |
 
-50-bot measurements (2 min, 2 CPUs, flat world) are in
-`../REPORT-MOVEMENT.md`. The safe subset reduced median MSPT in one pair, but
-the 60% movement-share criterion and TPS >= 20 were not met on the 2-CPU
-stand. Coalescing caused a regression in that stand and stays off.
+Movement-packet measurements are in `../REPORT-MOVEMENT.md`; the overall 50-bot
+MSPT results are in `../REPORT-PERF.md`. Coalescing caused a regression and stays
+off. Locator bar is disabled globally in this profile, so the waypoint hot path
+is removed rather than merely optimized.
