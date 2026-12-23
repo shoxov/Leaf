@@ -1,4 +1,4 @@
-# Отчёт: idle-оптимизация Leaf 1.21.11 под анархию
+﻿# Отчёт: idle-оптимизация Leaf 1.21.11 под анархию
 
 ## 1. База, форк и сборка
 
@@ -19,7 +19,7 @@ Jar-ы:
 | --- | --- |
 | stock Leaf `7b356490` | `35E04D9A3620183A4712B81199E7DC946D5875E370A15928A35E8FCA62040550` |
 | Paper 1.21.11 build 133 | `2B1E11C038D4EA44D7932C3BBD00C41B120F7E5B7824DD008FDC4DD18E5E8DB1` |
-| fork (locator bar off + async tracker) | `8BCFE19AFAF99BAB18F8914759F9D9434327C2DA221465770CE355161C22C457` |
+| fork (locator bar off + async tracker) | `FCCF1CC210153FC2F0EB3546472F325BE26413D61C0D6A92D8C9D8D7E4D9F3BA` |
 
 ## 2. Baseline
 
