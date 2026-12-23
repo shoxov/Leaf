@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 11:11:03 +0300
+Subject: [PATCH] Cache collision checks per player and tick
+
+Reuses hasNewCollision within a tick while the new bounding box moves less than 1e-7. Controlled by performance.movement-optimization.cache-collision-per-tick.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 5a3060f028f26a6a020b6328cd90dafdb4a2d791..53fd41d242c28b774efdec28d1b032e54ce85cbc 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -307,6 +307,9 @@ public class ServerGamePacketListenerImpl
+     private float lastYaw = Float.MAX_VALUE;
+     private boolean justTeleported = false;
+     private boolean leaf$playerMoveHasListeners = true; // Leaf - Movement optimization: listener cache
++    private long leaf$collisionTick = Long.MIN_VALUE; // Leaf - Movement optimization: per-tick collision cache
++    private boolean leaf$collisionResult;
++    private double leaf$collisionX, leaf$collisionY, leaf$collisionZ;
+     // CraftBukkit end
+     private @Nullable RemoteChatSession chatSession;
+     private boolean hasLoggedExpiry = false; // Paper - Prevent causing expired keys from impacting new joins
+@@ -1681,7 +1684,7 @@ public class ServerGamePacketListenerImpl
+                                     final AABB newBox = this.player.getBoundingBox();
+                                     if (didCollide || !boundingBox.equals(newBox)) {
+                                         // note: only call after setLocation, or else getBoundingBox is wrong
+-                                        allowMovement = !this.hasNewCollision(serverLevel, this.player, boundingBox, newBox);
++                                        allowMovement = !this.leaf$hasNewCollisionCached(serverLevel, this.player, boundingBox, newBox);
+                                     } // else: no collision at all detected, why do we care?
+                                 }
+                                 // Paper end - optimise out extra getCubes
+@@ -1865,6 +1868,26 @@ public class ServerGamePacketListenerImpl
+     }
+ 
+     // Paper start - optimise out extra getCubes
++    private boolean leaf$hasNewCollisionCached(final ServerLevel level, final Entity entity, final AABB oldBox, final AABB newBox) {
++        if (!org.dreeam.leaf.config.modules.opt.MovementOptimization.cacheCollisionPerTick) {
++            return this.hasNewCollision(level, entity, oldBox, newBox);
++        }
++        final long tick = net.minecraft.server.MinecraftServer.currentTick;
++        if (this.leaf$collisionTick == tick
++            && Math.abs(this.leaf$collisionX - newBox.minX) <= 1.0E-7
++            && Math.abs(this.leaf$collisionY - newBox.minY) <= 1.0E-7
++            && Math.abs(this.leaf$collisionZ - newBox.minZ) <= 1.0E-7) {
++            return this.leaf$collisionResult;
++        }
++        final boolean result = this.hasNewCollision(level, entity, oldBox, newBox);
++        this.leaf$collisionTick = tick;
++        this.leaf$collisionX = newBox.minX;
++        this.leaf$collisionY = newBox.minY;
++        this.leaf$collisionZ = newBox.minZ;
++        this.leaf$collisionResult = result;
++        return result;
++    }
++
+     private boolean hasNewCollision(final ServerLevel level, final Entity entity, final AABB oldBox, final AABB newBox) {
+         final List<AABB> collisionsBB = new java.util.ArrayList<>();
+         final List<VoxelShape> collisionsVoxel = new java.util.ArrayList<>();

@@ -191,3 +191,31 @@ Run these after every deployment and after each change to the idle switches:
    be delayed by at most `scheduler-throttle-ticks` ticks.
 6. Check the server log for `IdleOptimization`, `Exception` and `WARN` after the
    first join. There must be no unhandled exception.
+
+
+## Movement packet hot path (experimental)
+
+`leaf-global.yml` has `performance.movement-optimization`. Every switch defaults
+to **false** in code. This profile enables the safe subset
+(`entity-lookup-section-only`, `waypoint-manager-early-exit`,
+`cache-collision-per-tick`, `skip-unchanged-fall-damage`,
+`skip-player-move-event-without-listeners`, `preallocate-tick-data`).
+Coalescing, empty pollTask and the two unimplemented reserved flags stay off.
+
+| Switch | Effect | Risk / restore |
+| --- | --- | --- |
+| `entity-lookup-section-only` | Skip `EntityLookup.onMove` bookkeeping while the entity stays in the same section. | Section changes still update; no save data change. |
+| `waypoint-manager-early-exit` | Return from `updateWaypoint` when the manager tracks no waypoints. | Locator-bar waypoints are unaffected when any exist. |
+| `cache-collision-per-tick` | Reuse `hasNewCollision` within one tick if the new box moved less than `1e-7`. | A block/entity change inside the same tick may be missed; anti-cheat test required. |
+| `skip-unchanged-fall-damage` | Skip `checkFallDamage` when `onGround` and Y are unchanged. | Fall distance is unchanged; verify with jump/fall tests. |
+| `skip-player-move-event-without-listeners` | Skip event construction when the handler list is empty. | Listener cache refreshes once per connection tick; a listener registered mid-tick is seen next tick. |
+| `coalesce-move-packets` | Process only the latest position packet per tick; rotation is kept separately. | PlayerMoveEvent frequency changes; intermediate positions are lost. Validate anti-cheat before enabling. |
+| `preallocate-tick-data` | Presize Moonrise TickData deque. | None expected. |
+| `skip-empty-poll-task` | Avoid BlockableEventLoop polling when the chunk queue is empty. | Measured on 50 bots: **regressed**; leave off. |
+| `bounding-box-size-only` | Reserved; not implemented in this pass. | Do not enable. |
+| `reuse-location-buffer` | Reserved; not implemented (public `Location` API must return fresh objects). | Do not enable. |
+
+50-bot measurements (2 min, 2 CPUs, flat world) are in
+`../REPORT-MOVEMENT.md`. The safe subset reduced median MSPT in one pair, but
+the 60% movement-share criterion and TPS >= 20 were not met on the 2-CPU
+stand. Coalescing caused a regression in that stand and stays off.

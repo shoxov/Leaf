@@ -139,6 +139,19 @@ performance:
     empty-autosave-interval-ticks: 12000 # Anarchy: empty-server saves at most every 12000 ticks (10 min); risk: more data loss after crash while empty.
     scheduler-throttle-ticks: 20 # Anarchy: Bukkit scheduler heartbeat 1/20 ticks while empty; tasks delayed, not cancelled.
     netty-read-timeout-seconds: 30
+  # Movement packet hot path. All flags default to false in stock Leaf.
+  # Enable only after running the 50-bot movement and anti-cheat profile.
+  movement-optimization:
+    entity-lookup-section-only: true
+    waypoint-manager-early-exit: true
+    bounding-box-size-only: false
+    cache-collision-per-tick: true
+    skip-unchanged-fall-damage: true
+    skip-player-move-event-without-listeners: true
+    coalesce-move-packets: false
+    reuse-location-buffer: false
+    preallocate-tick-data: true
+    skip-empty-poll-task: false
   # Experimental feature.
   # Reuse BlockPos to reduce memory allocation slightly and improve performance on random ticking.
   # May conflict with certain plugins or operations. Disable if position issues occur.

@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Tue, 22 Dec 2026 11:10:09 +0300
+Subject: [PATCH] Skip PlayerMoveEvent construction when no listeners are
+ registered
+
+Refreshes a per-connection listener flag once per connection tick and skips only event creation/call. Controlled by performance.movement-optimization.skip-player-move-event-without-listeners.
+
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index 74e06d53f213806eed8db0339fd2a6b91a67c62b..5a3060f028f26a6a020b6328cd90dafdb4a2d791 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -306,6 +306,7 @@ public class ServerGamePacketListenerImpl
+     private float lastPitch = Float.MAX_VALUE;
+     private float lastYaw = Float.MAX_VALUE;
+     private boolean justTeleported = false;
++    private boolean leaf$playerMoveHasListeners = true; // Leaf - Movement optimization: listener cache
+     // CraftBukkit end
+     private @Nullable RemoteChatSession chatSession;
+     private boolean hasLoggedExpiry = false; // Paper - Prevent causing expired keys from impacting new joins
+@@ -360,6 +361,7 @@ public class ServerGamePacketListenerImpl
+ 
+     @Override
+     public void tick() {
++        this.leaf$playerMoveHasListeners = PlayerMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Leaf - Movement optimization: listener cache
+         if (this.ackBlockChangesUpTo > -1) {
+             this.send(new ClientboundBlockChangedAckPacket(this.ackBlockChangesUpTo));
+             this.ackBlockChangesUpTo = -1;
+@@ -1734,6 +1736,7 @@ public class ServerGamePacketListenerImpl
+ 
+                                         if (!to.getWorld().getUID().equals(from.getWorld().getUID()) || to.getBlockX() != from.getBlockX() || to.getBlockY() != from.getBlockY() || to.getBlockZ() != from.getBlockZ() || to.getYaw() != from.getYaw() || to.getPitch() != from.getPitch()) this.player.resetLastActionTime(); // Purpur - AFK API
+ 
++                                        if (!org.dreeam.leaf.config.modules.opt.MovementOptimization.skipPlayerMoveEventWithoutListeners || this.leaf$playerMoveHasListeners) { // Leaf - Movement optimization: no event without listeners
+                                         Location oldTo = to.clone();
+                                         PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
+                                         this.cserver.getPluginManager().callEvent(event);
+@@ -1758,6 +1761,7 @@ public class ServerGamePacketListenerImpl
+                                             this.justTeleported = false;
+                                             return;
+                                         }
++                                        } // Leaf - Movement optimization: no event without listeners
+                                     }
+                                     // Paper end
+                                     this.player.absSnapTo(d, d1, d2, f, f1);
