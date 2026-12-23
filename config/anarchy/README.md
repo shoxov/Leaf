@@ -176,6 +176,12 @@ permanently: farms depend on random ticks while players are online.
    test has been run; enabling it unchecked would violate the brief's own
    condition.
 
+## Performance-only gamerules
+
+| Gamerule | Value | Why | Risk / restore |
+| --- | --- | --- | --- |
+| `locator_bar` | false | The 50-bot JFR profile attributed ~32% inclusive server-thread time to `ServerWaypointManager` while the locator bar was enabled. | Locator bar UI disappears. Restore with `gamerule locator_bar true`; no world data loss. |
+
 ## Recovery checks after a player joins
 
 Run these after every deployment and after each change to the idle switches:
@@ -205,7 +211,7 @@ Coalescing, empty pollTask and the two unimplemented reserved flags stay off.
 | Switch | Effect | Risk / restore |
 | --- | --- | --- |
 | `entity-lookup-section-only` | Skip `EntityLookup.onMove` bookkeeping while the entity stays in the same section. | Section changes still update; no save data change. |
-| `waypoint-manager-early-exit` | Return from `updateWaypoint` when the manager tracks no waypoints. | Locator-bar waypoints are unaffected when any exist. |
+| `waypoint-manager-early-exit` | Return from `updateWaypoint` when the manager tracks no waypoints. | With `locator_bar false` this path is skipped entirely; if the locator bar is re-enabled, this is only a safe empty-set check. |
 | `cache-collision-per-tick` | Reuse `hasNewCollision` within one tick if the new box moved less than `1e-7`. | A block/entity change inside the same tick may be missed; anti-cheat test required. |
 | `skip-unchanged-fall-damage` | Skip `checkFallDamage` when `onGround` and Y are unchanged. | Fall distance is unchanged; verify with jump/fall tests. |
 | `skip-player-move-event-without-listeners` | Skip event construction when the handler list is empty. | Listener cache refreshes once per connection tick; a listener registered mid-tick is seen next tick. |

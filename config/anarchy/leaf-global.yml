@@ -29,7 +29,7 @@ async:
   async-playerdata-save:
     enabled: true  # Anarchy: async player data save. Risk: concurrent writes, fewer main-thread stalls.
   async-entity-tracker:
-    enabled: false
+    enabled: true
     threads: 0
   # **Experimental feature**
   # Enables parallel world ticking to improve performance on multi-core systems.
@@ -157,9 +157,9 @@ performance:
   # May conflict with certain plugins or operations. Disable if position issues occur.
   reuse-random-ticking-blockpos: false
   cache-biome:
-    enabled: false
-    mob-spawning: false
-    advancements: false
+    enabled: true
+    mob-spawning: true
+    advancements: true
   optimize-block-entities: true
   optimize-mob-despawn: false
   # Whether to only tick / update items in main hand and offhand instead of the entire inventory.
@@ -169,7 +169,7 @@ performance:
     disable-light-check: false
   # Whether to optimize player movement processing by skipping unnecessary edge checks and avoiding redundant view distance updates.
   optimize-player-movement: true
-  optimize-random-tick: false
+  optimize-random-tick: true
   optimize-waypoint: false
   # Whether to use optimized powered rails.
   # The implementation is based on RailOptimization made by GitHub@FxMorin

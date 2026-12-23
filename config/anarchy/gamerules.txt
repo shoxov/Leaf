@@ -14,6 +14,9 @@ gamerule spread_vines false
 gamerule show_advancement_messages false
 gamerule spectators_generate_chunks false
 gamerule raids false
+# Locator bar is a UI feature, not anarchy mechanics. With many players its per-move
+# waypoint connection work was the largest server-thread hotspot in the 50-bot profile.
+gamerule locator_bar false
 # Do NOT set random_tick_speed to 0 here. While players are online random ticks are part of anarchy farms.
 # The Leaf patch disables random ticks only while the server has zero players.
 gamerule random_tick_speed 3

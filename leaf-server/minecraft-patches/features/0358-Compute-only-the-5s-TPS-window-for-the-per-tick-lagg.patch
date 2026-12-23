@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Wed, 23 Dec 2026 09:36:43 +0300
+Subject: [PATCH] Compute only the 5s TPS window for the per-tick lagging check
+
+The tick loop only needs TPS[0] for the lagging threshold, but Moonrise's four-window TPS calculation was iterating the 1m/5m/15m deques every tick. Keep the full public TPS API lazy; compute just the 5s window in the hot loop. Same threshold value, less work.
+
+diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
+index 504aa6f4ceb4d9c2c5482c075f5a4ab82fec5480..f973207945575d86cb4994a68df9669674f80160 100644
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -1418,7 +1418,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+                         org.purpurmc.purpur.PurpurConfig.tpsCatchup ? 5 : 1 //ConfigHolder.getConfig().tickLoop.catchupTicks.getOrDefault(MoonriseConfig.TickLoop.DEFAULT_CATCHUP_TICKS).intValue() // Purpur - Configurable TPS Catchup
+                     );
+ 
+-                    lagging = getTPSIncluding5SecondsReadOnly()[0] < org.purpurmc.purpur.PurpurConfig.laggingThreshold; // Purpur - Lagging threshold // Gale - Purpur - 5 second TPS average
++                    lagging = getTPS(this.tickTimes5s, this.tickRateManager().nanosecondsPerTick()) < org.purpurmc.purpur.PurpurConfig.laggingThreshold; // Purpur - Lagging threshold // Gale - Purpur - 5 second TPS average // Leaf - only compute the 5s window for the lagging check
+ 
+                     // adjust ticksBehind so that it is not greater-than catchup
+                     if (ticksBehind > catchup) {
