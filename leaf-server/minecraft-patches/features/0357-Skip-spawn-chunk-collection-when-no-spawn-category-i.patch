@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fucker <fucker@example.com>
+Date: Wed, 23 Dec 2026 07:45:03 +0300
+Subject: [PATCH] Skip spawn chunk collection when no spawn category is active
+
+If the configured spawn limits/permissions produce an empty category list, do not walk every ticking chunk and do not call ChunkMap.isChunkNearPlayer for it. This is pure no-op elision; spawning behavior is unchanged.
+
+diff --git a/net/minecraft/server/level/ServerChunkCache.java b/net/minecraft/server/level/ServerChunkCache.java
+index 45956d6dfeb2d5a5f762e426d9114ae9716afe07..8dfcfd1f3859feafd500a89eaa83a87f7ea6098b 100644
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -648,6 +648,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+ 
+         try {
+             profiler.popPush("filteringSpawningChunks");
++            if (!filteredSpawningCategories.isEmpty()) { // Leaf - Skip spawning chunk collection when no category can spawn
+             if (org.dreeam.leaf.config.modules.opt.OptimizeMobSpawning.enabled) { this.level.natureSpawnChunkMap.tick(this.level, list); } else { this.chunkMap.collectSpawningChunks(list); } // Leaf - optimize mob spawning
+             profiler.popPush("shuffleSpawningChunks");
+             // Paper start - chunk tick iteration optimisation
+@@ -682,6 +683,7 @@ public class ServerChunkCache extends ChunkSource implements ca.spottedleaf.moon
+                 }
+             }
+             // Leaf end - optimize mob spawning
++            } // Leaf - Skip spawning chunk collection when no category can spawn
+         } finally {
+             this.level.natureSpawnChunkMap.clear(); // Leaf - optimize mob spawning
+             list.clear();

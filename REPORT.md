@@ -6,7 +6,7 @@
 - База: `Winds-Studio/Leaf`, ветка `ver/1.21.11`.
 - Коммит-база: `7b3564903b80ec5a13522e7aff9c4dee74bc6128` (2026-12-21).
 - Upstream Paper в этой базе: `55000b168182ade302b22cdcd118e8d11547fb89` = Paper 1.21.11 build 133.
-- Все патчи ядра — в `leaf-server/minecraft-patches/features/` (10 новых файлов 0340–0349).
+- Все патчи ядра — в `leaf-server/minecraft-patches/features/` (0340–0358), paper-server патч `0073`.
 - Для зелёного build добавлены API-патчи `leaf-api/paper-patches/features/0024` и `0025`, правки `PhotographerManager` и `GaleGlobalConfiguration`.
 - Конфиги — в `config/anarchy/`: 7 файлов, `gamerules.txt` и README с таблицей рисков.
 - `./gradlew applyAllPatches` проходит.
@@ -19,7 +19,7 @@ Jar-ы:
 | --- | --- |
 | stock Leaf `7b356490` | `35E04D9A3620183A4712B81199E7DC946D5875E370A15928A35E8FCA62040550` |
 | Paper 1.21.11 build 133 | `2B1E11C038D4EA44D7932C3BBD00C41B120F7E5B7824DD008FDC4DD18E5E8DB1` |
-| fork (movement branch merged) | `472C1383C06D4F4B321E67F15DD05E92D13735F7E080F0C08D724F5B38558925` |
+| fork (locator bar off + async tracker) | `8BCFE19AFAF99BAB18F8914759F9D9434327C2DA221465770CE355161C22C457` |
 
 ## 2. Baseline
 
@@ -120,10 +120,21 @@ TPS 19,40 в обоих load-прогонах — след 200 TNT в перво
 - `benchmark/` — плагин, скрипты, стенд, CSV, графики, spark-профили.
 - `docs/anarchy-idle.md` — описание реализации и ограничений.
 - `docs/jvm-flags.md` — Aikar/G1 флаги.
-- `leaf-server/minecraft-patches/features/0340…0349` — патчи ядра.
+- `REPORT-PERF.md` — общий 50-ботовый профиль MSPT/TPS и новые оптимизации.
+- `leaf-server/minecraft-patches/features/0340…0358` — патчи ядра; `0073` — paper-server.
 - Форк: https://github.com/shoxov/Leaf/tree/ver/1.21.11
 
 
-## 9. ??????? ???? ????????
+## 9. Горячий путь движения
 
-? ???????? ????? ????????? movement-????? `0350?0356`, paper-server ???? `0073` ? ?????????? ????? ? anarchy-???????. ?????? 50 ?????, ????????? coalescing ? ??????????? ??????? ? [REPORT-MOVEMENT.md](REPORT-MOVEMENT.md).
+В ветку добавлены movement-патчи `0350–0356`, paper-server патч `0073` и
+безопасные флаги в anarchy-конфиге. Замеры 50 ботов, регрессия coalescing и
+ограничения описаны в [REPORT-MOVEMENT.md](REPORT-MOVEMENT.md).
+
+## 10. Общий MSPT/TPS после 50-ботового профиля
+
+Сравнение на одном мире и конфиге с 50 движущимися ботами: stock Leaf даёт
+p50 7,12 мс, итоговая ветка — **1,39 мс** при TPS 20,0. Основной выигрыш дали
+отключение locator bar (`ServerWaypointManager` был ~32% inclusive) и
+асинхронный entity tracker. Подробности, таблицы и ограничения —
+в [REPORT-PERF.md](REPORT-PERF.md).
