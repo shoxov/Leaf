@@ -6,20 +6,23 @@ Subject: [PATCH] Add optional per-tick movement packet coalescing
 Queues the latest position and rotation packet per connection and processes them in the connection tick. Rot is tracked separately and never merged into the position packet. Controlled by performance.movement-optimization.coalesce-move-packets; default false.
 
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 53fd41d242c28b774efdec28d1b032e54ce85cbc..24124be9fa114e56160eb861a9b5521cce6fd3a2 100644
+index 53fd41d242c28b774efdec28d1b032e54ce85cbc..3c7982fe4610be72df5f24094768281a7b5a8ab3 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -310,6 +310,9 @@ public class ServerGamePacketListenerImpl
+@@ -310,6 +310,12 @@ public class ServerGamePacketListenerImpl
      private long leaf$collisionTick = Long.MIN_VALUE; // Leaf - Movement optimization: per-tick collision cache
      private boolean leaf$collisionResult;
      private double leaf$collisionX, leaf$collisionY, leaf$collisionZ;
 +    private ServerboundMovePlayerPacket leaf$pendingMove; // Leaf - Movement optimization: coalesced position
-+    private ServerboundMovePlayerPacket leaf$pendingRot; // Leaf - Movement optimization: coalesced rotation
++    private ServerboundMovePlayerPacket leaf$pendingRot; // Leaf - Movement optimization: latest rotation-bearing packet
++    private long leaf$pendingMoveSeq; // Leaf - Movement optimization: arrival order
++    private long leaf$pendingRotSeq;
++    private long leaf$moveSeq;
 +    private boolean leaf$processingCoalescedMove;
      // CraftBukkit end
      private @Nullable RemoteChatSession chatSession;
      private boolean hasLoggedExpiry = false; // Paper - Prevent causing expired keys from impacting new joins
-@@ -364,6 +367,7 @@ public class ServerGamePacketListenerImpl
+@@ -364,6 +370,7 @@ public class ServerGamePacketListenerImpl
  
      @Override
      public void tick() {
@@ -27,19 +30,26 @@ index 53fd41d242c28b774efdec28d1b032e54ce85cbc..24124be9fa114e56160eb861a9b5521c
          this.leaf$playerMoveHasListeners = PlayerMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Leaf - Movement optimization: listener cache
          if (this.ackBlockChangesUpTo > -1) {
              this.send(new ClientboundBlockChangedAckPacket(this.ackBlockChangesUpTo));
-@@ -1491,6 +1495,11 @@ public class ServerGamePacketListenerImpl
+@@ -1491,6 +1498,18 @@ public class ServerGamePacketListenerImpl
          // Purpur end - Add more logger output for invalid movement kicks
              this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"), org.bukkit.event.player.PlayerKickEvent.Cause.INVALID_PLAYER_MOVEMENT); // Paper - kick event cause
          } else {
 +            if (org.dreeam.leaf.config.modules.opt.MovementOptimization.coalesceMovePackets && !this.leaf$processingCoalescedMove) {
-+                if (packet.hasPos) this.leaf$pendingMove = packet;
-+                if (packet.hasRot) this.leaf$pendingRot = packet;
++                final long sequence = ++this.leaf$moveSeq;
++                if (packet.hasPos) {
++                    this.leaf$pendingMove = packet;
++                    this.leaf$pendingMoveSeq = sequence;
++                }
++                if (packet.hasRot) {
++                    this.leaf$pendingRot = packet;
++                    this.leaf$pendingRotSeq = sequence;
++                }
 +                return;
 +            }
              ServerLevel serverLevel = this.player.level();
              if (!this.player.wonGame && !this.player.isImmobile()) { // CraftBukkit
                  if (this.tickCount == 0) {
-@@ -1868,6 +1877,32 @@ public class ServerGamePacketListenerImpl
+@@ -1868,6 +1887,42 @@ public class ServerGamePacketListenerImpl
      }
  
      // Paper start - optimise out extra getCubes
@@ -50,6 +60,8 @@ index 53fd41d242c28b774efdec28d1b032e54ce85cbc..24124be9fa114e56160eb861a9b5521c
 +        }
 +        final ServerboundMovePlayerPacket move = this.leaf$pendingMove;
 +        final ServerboundMovePlayerPacket rot = this.leaf$pendingRot;
++        final long moveSeq = this.leaf$pendingMoveSeq;
++        final long rotSeq = this.leaf$pendingRotSeq;
 +        this.leaf$pendingMove = null;
 +        this.leaf$pendingRot = null;
 +        if (move == null && rot == null) {
@@ -61,7 +73,15 @@ index 53fd41d242c28b774efdec28d1b032e54ce85cbc..24124be9fa114e56160eb861a9b5521c
 +                this.handleMovePlayer(move);
 +            }
 +            if (rot != null && rot != move) {
-+                this.handleMovePlayer(rot);
++                // Never replay a PosRot packet for its rotation: that would move the player back.
++                // Apply only its rotation if it is newer than the position packet, or if the newer
++                // position packet carried no rotation at all.
++                if (rotSeq > moveSeq || (move != null && !move.hasRot)) {
++                    final ServerboundMovePlayerPacket rotationOnly = rot.hasPos
++                        ? new ServerboundMovePlayerPacket.Rot(rot.getYRot(0.0F), rot.getXRot(0.0F), rot.isOnGround(), rot.horizontalCollision())
++                        : rot;
++                    this.handleMovePlayer(rotationOnly);
++                }
 +            }
 +        } finally {
 +            this.leaf$processingCoalescedMove = false;
